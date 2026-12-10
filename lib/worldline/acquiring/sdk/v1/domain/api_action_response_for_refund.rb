@@ -11,6 +11,7 @@ module Worldline
       module V1
         module Domain
           # @attr [Worldline::Acquiring::SDK::V1::Domain::AdditionalResponseData] additional_response_data
+          # @attr [String] authorization_code
           # @attr [String] operation_id
           # @attr [Worldline::Acquiring::SDK::V1::Domain::ApiRefundSummaryForResponse] refund
           # @attr [String] responder
@@ -20,6 +21,8 @@ module Worldline
           class ApiActionResponseForRefund < Worldline::Acquiring::SDK::Domain::DataObject
 
             attr_accessor :additional_response_data
+
+            attr_accessor :authorization_code
 
             attr_accessor :operation_id
 
@@ -37,6 +40,7 @@ module Worldline
             def to_h
               hash = super
               hash['additionalResponseData'] = @additional_response_data.to_h unless @additional_response_data.nil?
+              hash['authorizationCode'] = @authorization_code unless @authorization_code.nil?
               hash['operationId'] = @operation_id unless @operation_id.nil?
               hash['refund'] = @refund.to_h unless @refund.nil?
               hash['responder'] = @responder unless @responder.nil?
@@ -51,6 +55,9 @@ module Worldline
               if hash.has_key? 'additionalResponseData'
                 raise TypeError, "value '%s' is not a Hash" % [hash['additionalResponseData']] unless hash['additionalResponseData'].is_a? Hash
                 @additional_response_data = Worldline::Acquiring::SDK::V1::Domain::AdditionalResponseData.new_from_hash(hash['additionalResponseData'])
+              end
+              if hash.has_key? 'authorizationCode'
+                @authorization_code = hash['authorizationCode']
               end
               if hash.has_key? 'operationId'
                 @operation_id = hash['operationId']
