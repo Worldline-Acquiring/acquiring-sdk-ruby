@@ -22,7 +22,7 @@ module Worldline
           def self.obfuscate_all_but_first(count)
             ->(value) do
               return value if value.nil? or value.empty?
-              return value if value.length < count
+              return '*' * value.length if value.length <= count
               # range describes the range of characters to replace with asterisks
               range = count...value.length
               value[range] = '*' * range.size
@@ -35,7 +35,7 @@ module Worldline
           def self.obfuscate_all_but_last(count)
             ->(value) do
               return value if value.nil? or value.empty?
-              return value if value.length < count
+              return '*' * value.length if value.length <= count
               # range describes the range of characters to replace with asterisks
               range = 0...(value.length - count)
               value[range] = '*' * range.size

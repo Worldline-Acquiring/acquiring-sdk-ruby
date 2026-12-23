@@ -23,12 +23,27 @@ module Worldline
                 "cardNumber" => Obfuscation.obfuscate_all_but_last(4),
                 "cardSecurityCode" => Obfuscation.obfuscate_all,
                 "city" => Obfuscation.obfuscate_all,
+                "countrySubdivisionCode" => Obfuscation.obfuscate_all,
                 "cryptogram" => Obfuscation.obfuscate_all_but_first(4),
+                "customerServiceEmail" => Obfuscation.obfuscate_all,
+                "customerServicePhoneNumber" => Obfuscation.obfuscate_all,
+                "encryptedPinBlock" => Obfuscation.obfuscate_with_fixed_length(8),
                 "expiryDate" => Obfuscation.obfuscate_all_but_last(4),
+                "keySerialNumber" => Obfuscation.obfuscate_with_fixed_length(8),
+                "latitude" => Obfuscation.obfuscate_all,
+                "longitude" => Obfuscation.obfuscate_all,
+                "merchantCity" => Obfuscation.obfuscate_all,
+                "merchantName" => Obfuscation.obfuscate_all,
                 "name" => Obfuscation.obfuscate_all,
                 "paymentAccountReference" => Obfuscation.obfuscate_all_but_first(6),
                 "postalCode" => Obfuscation.obfuscate_all,
+                "randomValue" => Obfuscation.obfuscate_with_fixed_length(8),
+                "retailerName" => Obfuscation.obfuscate_all,
                 "stateCode" => Obfuscation.obfuscate_all,
+                "taxId" => Obfuscation.obfuscate_all,
+                "track2Data" => Obfuscation.obfuscate_with_fixed_length(8),
+                "value" => Obfuscation.obfuscate_all,
+                "zonePinKeyId" => Obfuscation.obfuscate_with_fixed_length(8),
               }
               if additional_rules
                 additional_rules.each do |name, rule|
@@ -44,18 +59,17 @@ module Worldline
             def build_property_pattern(pn)
               return /$^/ if pn.empty? # no possible match
               # Regex to create:
-              # (["'])(X|Y|Z)\1\s*:\s*(?:(["'])(.*?)(?<!\\)\3|([^"'\s\[\{]\S*))
+              # (["'])(X|Y|Z)\1\s*:\s*(?:(["'])((?:\\.|(?!\3)[^\\])*)\3|([^"'\s\[\{][^\s,\]\}]*))
               # Groups:
               # 1: opening " or ' for the property name
               # 2: property name
               # 3: opening " or ' for the value
               # 4: quoted value
               # 5: non-quoted-value
-              # The negative lookbehind is to allow escaped quotes to be part of
-              # the value. What this does not allow currently is having values end
-              # with a \ (which would be escaped to \\).
+              # The \\. alternative is to allow escaped characters, including quotes
+              # and backslashes, to be part of the value.
               regex = pn.inject("([\"'])(") { |r, p| "#{r}#{Regexp.quote(p)}|" }.chop <<
-                ")\\1\\s*:\\s*(?:([\"'])(.*?)(?<!\\\\)\\3|([^\"'\\s\\[\\{]((?!,)\\S)*))"
+                ")\\1\\s*:\\s*(?:([\"'])((?:\\\\.|(?!\\3)[^\\\\])*)\\3|([^\"'\\s\\[\\{][^\\s,\\]\\}]*))"
               /#{regex}/m # dotall mode
             end
 
@@ -77,9 +91,15 @@ module Worldline
               body.gsub(@property_pattern) do
                 m = Regexp.last_match
                 property_name = m[2]
-                value = m[4] || m[5]
+                quoted = !m[4].nil?
+                value_group = quoted ? 4 : 5
+                value = m[value_group]
+                value_start = m.begin(value_group) - m.begin(0)
+                value_end = m.end(value_group) - m.begin(0)
+                obfuscated_value = !quoted && value == 'null' ? value : obfuscate_value(property_name, value.dup)
+                obfuscated_value = '"' + obfuscated_value + '"' if !quoted && obfuscated_value != value
                 # copy value 'cause it's part of m[0]
-                m[0].sub(value, obfuscate_value(property_name, value.dup))
+                m[0][0...value_start] + obfuscated_value + m[0][value_end..]
               end
             end
 
